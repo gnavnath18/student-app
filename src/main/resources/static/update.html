@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Update Student</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 50px auto;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    .container {
+      background-color: white;
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    h2 {
+      color: #333;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      color: #555;
+    }
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    input[type="text"]:focus, input[type="number"]:focus {
+      outline: none;
+      border-color: #007bff;
+      box-shadow: 0 0 0 2px rgba(0,123,255,0.25);
+    }
+    button {
+      background-color: #007bff;
+      color: white;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+      width: 100%;
+      transition: background-color 0.3s;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    button:disabled {
+      background-color: #6c757d;
+      cursor: not-allowed;
+    }
+    .result {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 4px;
+      text-align: center;
+      font-weight: bold;
+    }
+    .success {
+      background-color: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    .error {
+      background-color: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    .warning {
+      background-color: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeaa7;
+    }
+    .back-link {
+      text-align: center;
+      margin-top: 20px;
+    }
+    .back-link a {
+      color: #007bff;
+      text-decoration: none;
+    }
+    .back-link a:hover {
+      text-decoration: underline;
+    }
+    .student-info {
+      background-color: #f8f9fa;
+      padding: 15px;
+      border-radius: 4px;
+      margin-bottom: 20px;
+      border-left: 4px solid #007bff;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Update Student</h2>
+    
+    <form id="updateForm">
+      <div class="form-group">
+        <label for="studentId">Student ID:</label>
+        <input type="number" id="studentId" required min="1" placeholder="Enter student ID to update">
+        <button type="button" onclick="loadStudent()" style="width: auto; margin-top: 10px;">Load Student</button>
+      </div>
+
+      <div id="studentInfo" class="student-info" style="display: none;">
+        <strong>Current Student Information:</strong>
+        <div id="currentInfo"></div>
+      </div>
+
+      <div id="updateFields" style="display: none;">
+        <div class="form-group">
+          <label for="name">Name:</label>
+          <input type="text" id="name" placeholder="Enter new name">
+        </div>
+        <div class="form-group">
+          <label for="age">Age:</label>
+          <input type="number" id="age" min="1" max="120" placeholder="Enter new age">
+        </div>
+        <div class="form-group">
+          <label for="course">Course:</label>
+          <input type="text" id="course" placeholder="Enter new course">
+        </div>
+        <div class="form-group">
+          <label for="marks">Marks:</label>
+          <input type="number" id="marks" min="0" max="100" placeholder="Enter new marks (0-100)">
+        </div>
+        <button type="submit" id="updateBtn">Update Student</button>
+      </div>
+    </form>
+
+    <div id="result"></div>
+
+    <div class="back-link">
+      <a href="index.html">← Back to Student List</a>
+    </div>
+  </div>
+
+  <script>
+    let currentStudent = null;
+
+    function loadStudent() {
+      const studentId = document.getElementById("studentId").value;
+      const resultDiv = document.getElementById("result");
+      
+      if (!studentId || studentId <= 0) {
+        resultDiv.innerHTML = '<div class="result error">Please enter a valid student ID</div>';
+        return;
+      }
+
+      resultDiv.innerHTML = '<div class="result warning">Loading student...</div>';
+
+      fetch(`http://localhost:8080/students/${studentId}`)
+        .then(response => {
+          if (response.ok) {
+            return response.json();
+          } else if (response.status === 404) {
+            throw new Error('Student not found');
+          } else {
+            throw new Error('Error loading student');
+          }
+        })
+        .then(student => {
+          currentStudent = student;
+          displayCurrentInfo(student);
+          document.getElementById("studentInfo").style.display = "block";
+          document.getElementById("updateFields").style.display = "block";
+          resultDiv.innerHTML = '<div class="result success">Student loaded successfully!</div>';
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          resultDiv.innerHTML = `<div class="result error">${error.message}</div>`;
+          document.getElementById("studentInfo").style.display = "none";
+          document.getElementById("updateFields").style.display = "none";
+        });
+    }
+
+    function displayCurrentInfo(student) {
+      const currentInfo = document.getElementById("currentInfo");
+      currentInfo.innerHTML = `
+        <p><strong>Name:</strong> ${student.name}</p>
+        <p><strong>Age:</strong> ${student.age}</p>
+        <p><strong>Course:</strong> ${student.course}</p>
+        <p><strong>Marks:</strong> ${student.marks}</p>
+      `;
+    }
+
+    document.getElementById("updateForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      
+      if (!currentStudent) {
+        document.getElementById("result").innerHTML = '<div class="result error">Please load a student first</div>';
+        return;
+      }
+
+      const updateBtn = document.getElementById("updateBtn");
+      const resultDiv = document.getElementById("result");
+      
+      // Get form values
+      const name = document.getElementById("name").value.trim();
+      const age = document.getElementById("age").value;
+      const course = document.getElementById("course").value.trim();
+      const marks = document.getElementById("marks").value;
+
+      // Create update object with only provided values
+      const updateData = {};
+      if (name) updateData.name = name;
+      if (age) updateData.age = parseInt(age);
+      if (course) updateData.course = course;
+      if (marks) updateData.marks = parseInt(marks);
+
+      // Check if any fields were provided
+      if (Object.keys(updateData).length === 0) {
+        resultDiv.innerHTML = '<div class="result error">Please provide at least one field to update</div>';
+        return;
+      }
+
+      // Disable button and show loading state
+      updateBtn.disabled = true;
+      updateBtn.textContent = "Updating...";
+      resultDiv.innerHTML = '<div class="result warning">Updating student...</div>';
+
+      fetch(`http://localhost:8080/students/${currentStudent.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updateData)
+      })
+      .then(response => {
+        if (response.ok) {
+          return response.json();
+        } else if (response.status === 400) {
+          return response.text().then(text => {
+            throw new Error(text);
+          });
+        } else {
+          throw new Error('Error updating student');
+        }
+      })
+      .then(updatedStudent => {
+        currentStudent = updatedStudent;
+        displayCurrentInfo(updatedStudent);
+        resultDiv.innerHTML = '<div class="result success">Student updated successfully!</div>';
+        
+        // Clear form fields
+        document.getElementById("name").value = "";
+        document.getElementById("age").value = "";
+        document.getElementById("course").value = "";
+        document.getElementById("marks").value = "";
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        resultDiv.innerHTML = `<div class="result error">${error.message}</div>`;
+      })
+      .finally(() => {
+        // Re-enable button
+        updateBtn.disabled = false;
+        updateBtn.textContent = "Update Student";
+      });
+    });
+
+    // Clear result message when user starts typing
+    document.querySelectorAll('input').forEach(input => {
+      input.addEventListener("input", function() {
+        const resultDiv = document.getElementById("result");
+        if (resultDiv.innerHTML !== "") {
+          resultDiv.innerHTML = "";
+        }
+      });
+    });
+  </script>
+</body>
+</html>
